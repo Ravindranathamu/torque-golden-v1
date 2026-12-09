@@ -554,7 +554,7 @@ export function SettingsPage() {
       if (!response.ok) {
         if (response.status === 422) {
           try {
-            const sessionResponse = await fetch(`${base}/api/${session}`, { headers });
+            const sessionResponse = await fetch(`${base}/api/sessions/${session}`, { headers });
             if (sessionResponse.ok) {
               const sessionInfo = (await sessionResponse.json()) as { status?: string };
               if (sessionInfo.status === "WORKING") {
