@@ -464,6 +464,8 @@ export interface Appointment {
   employeeNote?: string;
   fulfilledAt?: string;
   checkInId?: string;
+  /** Server-side claim preventing duplicate reservation messages across sessions. */
+  reservationMessageSentAt?: string;
 }
 
 export interface AppointmentBookingInput {
