@@ -552,6 +552,27 @@ export function SettingsPage() {
     try {
       const response = await fetch(`${base}/api/${session}/auth/qr`, { headers });
       if (!response.ok) {
+        if (response.status === 422) {
+          try {
+            const sessionResponse = await fetch(`${base}/api/${session}`, { headers });
+            if (sessionResponse.ok) {
+              const sessionInfo = (await sessionResponse.json()) as { status?: string };
+              if (sessionInfo.status === "WORKING") {
+                push("WhatsApp is already connected.", "info");
+                return;
+              }
+              if (sessionInfo.status && sessionInfo.status !== "SCAN_QR_CODE") {
+                push(
+                  `Cannot open QR while session is ${sessionInfo.status}. Restart session ${settings.whatsappSession?.trim() || "default"}.`,
+                  "error",
+                );
+                return;
+              }
+            }
+          } catch {
+            // Fall back to the original WAHA status below.
+          }
+        }
         push(
           response.status === 401
             ? "WAHA rejected the API key. Check Settings → Integrations."
