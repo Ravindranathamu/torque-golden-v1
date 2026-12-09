@@ -331,13 +331,23 @@ export async function shareInvoiceWhatsApp(
   options: InvoiceDocumentOptions = {},
 ): Promise<"shared" | "downloaded" | "opened" | "queued"> {
   const { blob, filename } = buildInvoicePdf(job, tasks, parts, workers, settings, totals, creditDue, insurance, options);
-  const file = new File([blob], filename, { type: "application/pdf" });
-  const url = waLink(job.phone, message);
 
   if (autoWhatsAppEnabled(settings)) {
     const sent = await sendWhatsAppDocument(job.phone, blob, filename, message, settings);
     if (sent.ok) return "queued";
+
+    // WAHA is connected: never silently re-route the message through wa.me.
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+    return "downloaded";
   }
+
+  const file = new File([blob], filename, { type: "application/pdf" });
+  const url = waLink(job.phone, message);
 
   try {
     const nav = navigator as Navigator & {
@@ -374,13 +384,22 @@ async function sharePdfToWhatsApp(
   title: string,
   settings: WorkshopSettings,
 ): Promise<"shared" | "downloaded" | "opened" | "queued"> {
-  const file = new File([blob], filename, { type: "application/pdf" });
-  const url = waLink(phone, message);
-
   if (autoWhatsAppEnabled(settings)) {
     const sent = await sendWhatsAppDocument(phone, blob, filename, message, settings);
     if (sent.ok) return "queued";
+
+    // WAHA is connected: never silently re-route the message through wa.me.
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+    return "downloaded";
   }
+
+  const file = new File([blob], filename, { type: "application/pdf" });
+  const url = waLink(phone, message);
 
   try {
     const nav = navigator as Navigator & {
