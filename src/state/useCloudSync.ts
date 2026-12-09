@@ -26,7 +26,7 @@ import {
   type CloudContext,
 } from "../lib/cloudStore";
 import { supabase } from "../lib/supabase";
-import { queueWhatsApp } from "../lib/whatsapp";
+import { autoWhatsAppEnabled, queueWhatsApp } from "../lib/whatsapp";
 
 export type CloudStatus =
   | "disabled"
@@ -49,6 +49,18 @@ export interface CloudSyncApi {
   signIn: (email: string, password: string) => Promise<CloudActionResult>;
   signOut: () => Promise<void>;
   retry: () => void;
+}
+
+async function claimReservationMessage(appointmentId: string): Promise<boolean> {
+  if (!supabase) return true;
+  const { data, error } = await supabase.rpc("claim_reservation_message", {
+    p_appointment_id: appointmentId,
+  });
+  if (error) {
+    console.warn("Could not claim reservation message:", error.message);
+    return false;
+  }
+  return data === true;
 }
 
 function errorMessage(error: unknown): string {
@@ -190,19 +202,27 @@ export function useCloudSync(
           // picked up by the connected workshop, which owns WAHA credentials.
           if (change.collection === "appointments" && change.row) {
             const appointment = change.row.payload as Appointment;
-            if (appointment.source === "Booking link" && appointment.status === "Pending") {
-              queueWhatsApp(
-                appointment.phone,
-                appointmentReceivedMessage(
-                  appointment.customerName,
-                  appointment.vehicleNo,
-                  appointment.scheduledAt,
-                  appointment.repairType,
-                  stateRef.current.settings,
-                  appointment.reference,
-                ),
-                stateRef.current.settings,
-              );
+            if (
+              appointment.source === "Booking link" &&
+              appointment.status === "Pending" &&
+              autoWhatsAppEnabled(stateRef.current.settings)
+            ) {
+              void claimReservationMessage(appointment.id || change.recordId).then((claimed) => {
+                if (!claimed) return;
+                const settings = stateRef.current.settings;
+                queueWhatsApp(
+                  appointment.phone,
+                  appointmentReceivedMessage(
+                    appointment.customerName,
+                    appointment.vehicleNo,
+                    appointment.scheduledAt,
+                    appointment.repairType,
+                    settings,
+                    appointment.reference,
+                  ),
+                  settings,
+                );
+              });
             }
           }
 
