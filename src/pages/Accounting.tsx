@@ -55,8 +55,8 @@ import {
   money,
   shortDate,
   timeAgo,
-  waLink,
 } from "../lib/utils";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import {
   Alert,
   EmptyState,
@@ -296,13 +296,13 @@ export function AccountingPage() {
     setDeleteTarget(null);
   }
 
-  function remindSupplier(purchaseId: string) {
+  async function remindSupplier(purchaseId: string) {
     const purchase = state.purchases.find((entry) => entry.id === purchaseId);
     if (!purchase) return;
     const supplier = state.suppliers.find((entry) => entry.id === purchase.supplierId);
     if (!supplier) return;
     const message = `Hello ${supplier.name}, this is ${state.settings.companyName}. This is a payment confirmation reminder for invoice ${purchase.invoiceNo} of ${money(purchase.amount)}, due ${purchase.dueDate ? shortDate(purchase.dueDate) : "on agreed terms"}. Please confirm the settlement details. Thank you.`;
-    window.open(waLink(supplier.phone, message), "_blank", "noopener,noreferrer");
+    await sendOrOpenWhatsApp(supplier.phone, message, state.settings);
   }
 
   function insurerName(insurerId: string) {
@@ -1350,7 +1350,7 @@ export function AccountingPage() {
                                     <button
                                       className="btn btn-ghost btn-sm"
                                       title="WhatsApp supplier"
-                                      onClick={() => remindSupplier(purchase.id)}
+                                      onClick={() => void remindSupplier(purchase.id)}
                                     >
                                       <MessageCircle />
                                     </button>
