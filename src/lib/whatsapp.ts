@@ -1,5 +1,5 @@
 import type { WorkshopSettings } from "../types";
-import { normalizePhone } from "./utils";
+import { normalizePhone, waLink } from "./utils";
 
 /** Demo mode sends every outbound message to the developer's test number. */
 export const DEMO_WHATSAPP_NUMBER = "94755756803";
@@ -91,6 +91,21 @@ export function queueWhatsApp(
 ): void {
   if (!autoWhatsAppEnabled(settings) || !phone.trim()) return;
   void sendWhatsApp(phone, text, settings);
+}
+
+/**
+ * Send an outbound message through WAHA when connected; otherwise preserve
+ * the existing `wa.me` fallback. This is for user-triggered outbound messages.
+ */
+export async function sendOrOpenWhatsApp(
+  phone: string,
+  text: string,
+  settings: WorkshopSettings,
+): Promise<WhatsAppResult> {
+  if (autoWhatsAppEnabled(settings)) return sendWhatsApp(phone, text, settings);
+
+  window.open(waLink(phone, text), "_blank", "noopener,noreferrer");
+  return { ok: true, message: "WhatsApp opened." };
 }
 
 function blobToBase64(blob: Blob): Promise<string> {

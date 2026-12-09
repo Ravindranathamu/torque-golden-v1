@@ -28,7 +28,8 @@ import {
 import { useApp } from "../state/AppStore";
 import { featureEnabled } from "../lib/features";
 import { pnlFor } from "../lib/analytics";
-import { jobTotals, money, partIssueQty, shortDate, timeAgo, waLink } from "../lib/utils";
+import { jobTotals, money, partIssueQty, shortDate, timeAgo } from "../lib/utils";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import { checkoutMessage } from "../lib/messages";
 import {
   downloadInvoice,
@@ -2745,18 +2746,20 @@ export function CashierPage() {
                 <MessageCircle />
                 WhatsApp PDF
               </button>
-              <a
+              <button
+                type="button"
                 className="btn btn-ghost"
-                href={waLink(
-                  successJob.phone,
-                  checkoutMessage(successJob, successTotals.total, state.settings, successCredit?.dueDate),
-                )}
-                target="_blank"
-                rel="noreferrer"
+                onClick={() =>
+                  void sendOrOpenWhatsApp(
+                    successJob.phone,
+                    checkoutMessage(successJob, successTotals.total, state.settings, successCredit?.dueDate),
+                    state.settings,
+                  )
+                }
               >
                 <Star />
                 Review request
-              </a>
+              </button>
             </div>
             <p className="tiny muted" style={{ marginTop: 12 }}>
               Tip: use "WhatsApp PDF" — it shares the invoice file on mobile and downloads it on

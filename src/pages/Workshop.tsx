@@ -27,9 +27,8 @@ import {
   money,
   shortDate,
   timeAgo,
-  waLink,
 } from "../lib/utils";
-import { autoWhatsAppEnabled } from "../lib/whatsapp";
+import { autoWhatsAppEnabled, sendOrOpenWhatsApp } from "../lib/whatsapp";
 import { localDateKey } from "../lib/payroll";
 import { PageHeader, StatCard, StatusBadge, Modal, Alert, EmptyState } from "../components/ui";
 import { useToast } from "../components/Toast";
@@ -778,14 +777,12 @@ export function WorkshopPage() {
                           push(`${entry.vehicleNo} confirmed. WhatsApp note queued automatically.`);
                           return;
                         }
-                        window.open(
-                          waLink(
-                            entry.phone,
-                            `Hello ${entry.customerName}, your appointment at ${state.settings.companyName} is confirmed for ${new Date(entry.scheduledAt).toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}. Vehicle: ${entry.vehicleNo}.`,
-                          ),
-                          "_blank",
-                          "noopener,noreferrer",
+                        void sendOrOpenWhatsApp(
+                          entry.phone,
+                          `Hello ${entry.customerName}, your appointment at ${state.settings.companyName} is confirmed for ${new Date(entry.scheduledAt).toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}. Vehicle: ${entry.vehicleNo}.`,
+                          state.settings,
                         );
+                        push(`${entry.vehicleNo} confirmed. WhatsApp note opened.`);
                       }}
                     >
                       <CheckCircle2 size={12} />

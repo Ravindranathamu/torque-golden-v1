@@ -53,7 +53,8 @@ import {
 import { readLicenceCache } from "../lib/licenceSync";
 import { publicDemoAccessEnabled } from "../lib/demoAccess";
 import { FEATURE_FLAGS, MODULE_PRESETS, featureFlagsFor } from "../lib/features";
-import { checkInUrl as buildCheckInUrl, dateOnly, money, shortDate, waLink } from "../lib/utils";
+import { checkInUrl as buildCheckInUrl, dateOnly, money, shortDate } from "../lib/utils";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import { printPrinterTest } from "../lib/invoice";
 import { STORAGE_KEY } from "../data/seed";
 import {
@@ -2568,22 +2569,24 @@ export function SettingsPage() {
                   <span className="tiny">Notify the owner on every new intake</span>
                 </label>
                 <div className="tiny muted">
-                  Messages open in WhatsApp with the customer number and a pre-filled, branded
-                  message. WAHA sends receipts, invoices and reminders automatically from the
-                  company account. In demo mode every message is redirected to +94 75 575 6803.
+                  When WAHA is connected, messages are sent automatically from the company account.
+                  Otherwise, WhatsApp opens with the recipient number and pre-filled message.
+                  In demo mode every message is redirected to +94 75 575 6803.
                 </div>
-                <a
+                <button
+                  type="button"
                   className="btn btn-secondary btn-sm"
-                  href={waLink(
-                    currentUser?.phone ?? settings.phone,
-                    `Hello from ${settings.companyName}! This is a setup test message from Torque ERP.`,
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
+                  onClick={() =>
+                    void sendOrOpenWhatsApp(
+                      currentUser?.phone ?? settings.phone,
+                      `Hello from ${settings.companyName}! This is a setup test message from Torque ERP.`,
+                      settings,
+                    )
+                  }
                 >
                   <MessageCircle />
                   Send test message
-                </a>
+                </button>
               </div>
             </div>
 

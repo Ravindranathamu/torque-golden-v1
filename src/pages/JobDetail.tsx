@@ -55,11 +55,11 @@ import {
   taskWorkers,
   dateTime,
   timeAgo,
-  waLink,
   shortDate,
   daysUntil,
 } from "../lib/utils";
 import { acceptanceMessage, checkoutMessage } from "../lib/messages";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import {
   buildEstimatePdf,
   buildInsuranceEstimatePdf,
@@ -1117,7 +1117,7 @@ export function JobDetailPage() {
     );
   }
 
-  function handBackCustomerPart(partId: string, mode: "Return" | "Swap") {
+  async function handBackCustomerPart(partId: string, mode: "Return" | "Swap") {
     const part = jobParts.find((entry) => entry.id === partId);
     const result = returnCustomerBroughtPart(partId, mode);
     if (!result.ok) {
@@ -1128,16 +1128,12 @@ export function JobDetailPage() {
       mode === "Swap"
         ? `${state.settings.companyName}: ${part?.itemName ?? "The customer-brought part"} has been handed back to you. Please bring the replacement part for ${activeJob.vehicleNo} (${activeJob.make} ${activeJob.model}). Thank you.`
         : `${state.settings.companyName}: ${part?.itemName ?? "Your customer-brought part"} has been handed back to you. Please collect it when you visit for ${activeJob.vehicleNo} (${activeJob.make} ${activeJob.model}). Thank you.`;
-    const win = window.open(
-      waLink(activeJob.phone, message),
-      "_blank",
-      "noopener,noreferrer",
-    );
+    const sent = await sendOrOpenWhatsApp(activeJob.phone, message, state.settings);
     push(
-      win
-        ? `Part returned to the customer — WhatsApp opened. It was not sent to stores.`
-        : "Part returned to the customer. Allow pop-ups to open WhatsApp.",
-      win ? "info" : "error",
+      sent.ok
+        ? `Part returned to the customer — WhatsApp sent or opened. It was not sent to stores.`
+        : `Part returned to the customer. ${sent.message ?? "Could not send WhatsApp."}`,
+      sent.ok ? "info" : "error",
     );
   }
 
@@ -1315,15 +1311,16 @@ export function JobDetailPage() {
             <History />
             Vehicle history
           </Link>
-          <a
+          <button
+            type="button"
             className="btn btn-ghost btn-sm"
-            href={waLink(job.phone, acceptanceMessage(job, state.settings))}
-            target="_blank"
-            rel="noreferrer"
+            onClick={() =>
+              void sendOrOpenWhatsApp(job.phone, acceptanceMessage(job, state.settings), state.settings)
+            }
           >
             <MessageCircle />
             WhatsApp customer
-          </a>
+          </button>
         </div>
       </div>
 
@@ -2874,15 +2871,20 @@ export function JobDetailPage() {
                           Send PDF on WhatsApp
                         </button>
                       )}
-                      <a
+                      <button
+                        type="button"
                         className="btn btn-ghost"
-                        href={waLink(job.phone, checkoutMessage(job, totals.total, state.settings, dueDate))}
-                        target="_blank"
-                        rel="noreferrer"
+                        onClick={() =>
+                          void sendOrOpenWhatsApp(
+                            job.phone,
+                            checkoutMessage(job, totals.total, state.settings, dueDate),
+                            state.settings,
+                          )
+                        }
                       >
                         <MessageCircle />
                         Invoice note & review request
-                      </a>
+                      </button>
                     </div>
                   </div>
                 )}
@@ -3176,15 +3178,16 @@ export function JobDetailPage() {
                   <History />
                   Full history
                 </Link>
-                <a
+                <button
+                  type="button"
                   className="btn btn-soft btn-sm"
-                  href={waLink(job.phone, acceptanceMessage(job, state.settings))}
-                  target="_blank"
-                  rel="noreferrer"
+                  onClick={() =>
+                    void sendOrOpenWhatsApp(job.phone, acceptanceMessage(job, state.settings), state.settings)
+                  }
                 >
                   <MessageCircle />
                   WhatsApp
-                </a>
+                </button>
               </div>
             </div>
           </div>

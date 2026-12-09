@@ -26,7 +26,8 @@ import { supabase } from "../lib/supabase";
 import { createCloudStaffAccount } from "../lib/cloudStaff";
 import { featureEnabled } from "../lib/features";
 import { monthlyPayrollRow } from "../lib/payroll";
-import { dateOnly, money, shortDate, waLink } from "../lib/utils";
+import { dateOnly, money, shortDate } from "../lib/utils";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import {
   Alert,
   Avatar,
@@ -591,11 +592,11 @@ export function TeamPage() {
     setWorkerForm({ ...emptyWorkerForm });
   }
 
-  function sendPayslip(worker: WorkerProfile) {
+  async function sendPayslip(worker: WorkerProfile) {
     const row = payroll.find((entry) => entry.workerId === worker.id);
     if (!row) return;
     const message = `Hello ${worker.fullName}, your salary statement from ${state.settings.companyName} for ${new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" })}:\n\nAttendance: ${row.presentDays + row.paidOffDays}/${row.workingDays} payable days\nBasic: ${money(row.basic)}\nCommission: ${money(row.commission)}\nNet pay: ${money(row.net)}\n\nThe signed A4 and thermal payslips are available in Accounts → Payroll. Thank you for your hard work.`;
-    window.open(waLink(worker.phone, message), "_blank", "noopener,noreferrer");
+    await sendOrOpenWhatsApp(worker.phone, message, state.settings);
   }
 
   function attendanceBadge(status: string) {
@@ -970,18 +971,20 @@ export function TeamPage() {
                           <Pencil />
                           Edit profile
                         </button>
-                        <a
+                        <button
+                          type="button"
                           className="btn btn-ghost btn-sm"
-                          href={waLink(
-                            worker.phone,
-                            `Hello ${worker.fullName}, this is ${state.settings.companyName}.`,
-                          )}
-                          target="_blank"
-                          rel="noreferrer"
+                          onClick={() =>
+                            void sendOrOpenWhatsApp(
+                              worker.phone,
+                              `Hello ${worker.fullName}, this is ${state.settings.companyName}.`,
+                              state.settings,
+                            )
+                          }
                         >
                           <MessageCircle />
                           WhatsApp
-                        </a>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1370,7 +1373,7 @@ export function TeamPage() {
                                   </button>
                                   <button
                                     className="btn btn-ghost btn-sm"
-                                    onClick={() => sendPayslip(worker)}
+                                    onClick={() => void sendPayslip(worker)}
                                   >
                                     <MessageCircle />
                                     Share

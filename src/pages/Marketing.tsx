@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 import { useApp } from "../state/AppStore";
 import { afterServiceFollowUpMessage, marketingMessage } from "../lib/messages";
-import { autoWhatsAppEnabled, sendWhatsApp } from "../lib/whatsapp";
-import { money, shortDate, timeAgo, waLink } from "../lib/utils";
+import { autoWhatsAppEnabled, sendOrOpenWhatsApp, sendWhatsApp } from "../lib/whatsapp";
+import { money, shortDate, timeAgo } from "../lib/utils";
 import {
   Alert,
   EmptyState,
@@ -115,7 +115,7 @@ export function MarketingPage() {
       followUp || reminder.status !== "Pending"
         ? afterServiceFollowUpMessage(reminder, state.settings)
         : marketingMessage(reminder, state.settings);
-    window.open(waLink(reminder.phone, message), "_blank", "noopener,noreferrer");
+    void sendOrOpenWhatsApp(reminder.phone, message, state.settings);
   }
 
   function sendReminder(reminder: MarketingReminder) {
@@ -374,19 +374,21 @@ export function MarketingPage() {
                         {reminder.status === "Completed" && (
                           <span className="badge badge-green">Closed</span>
                         )}
-                        <a
+                        <button
+                          type="button"
                           className="btn btn-ghost btn-sm"
-                          href={waLink(
-                            reminder.phone,
-                            `Hello ${reminder.customerName}, this is ${state.settings.companyName}. We are checking in about ${reminder.vehicleNo}.`,
-                          )}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Open a blank WhatsApp chat"
+                          onClick={() =>
+                            void sendOrOpenWhatsApp(
+                              reminder.phone,
+                              `Hello ${reminder.customerName}, this is ${state.settings.companyName}. We are checking in about ${reminder.vehicleNo}.`,
+                              state.settings,
+                            )
+                          }
+                          title="Send a WhatsApp check-in"
                         >
                           <Phone />
                           Chat
-                        </a>
+                        </button>
                       </div>
                     </div>
                   </div>

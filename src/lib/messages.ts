@@ -1,5 +1,10 @@
 import type { JobCard, MarketingReminder, WorkshopSettings } from "../types";
-import { money, shortDate } from "./utils";
+import { money, publicAppUrl, shortDate } from "./utils";
+
+export function reservationLink(settings: WorkshopSettings): string {
+  const token = encodeURIComponent(settings.bookingToken ?? "");
+  return `${publicAppUrl(settings)}/book?token=${token}`;
+}
 
 export function acceptanceMessage(job: JobCard, settings: WorkshopSettings): string {
   return `Hello ${job.customerName}! 👋\n\nWe have safely received your vehicle ${job.vehicleNo} at ${settings.companyName}.\n\nJob Card: ${job.id}\nRepair type: ${job.repairType}\n\nOur team is inspecting it now and we will keep you updated. Thank you for trusting us with your vehicle.`;
@@ -60,7 +65,8 @@ export function afterServiceFollowUpMessage(
   const review = settings.googleReviewUrl
     ? `\n\nIf you are happy with our service, please take 10 seconds to leave us a review:\n${settings.googleReviewUrl}`
     : "";
-  return `Hello ${reminder.customerName}! 👋\n\nIt has been 2 days since we handed over your vehicle ${reminder.vehicleNo} at ${settings.companyName}. We want to make sure it is driving beautifully and performing to your complete satisfaction.${review}`;
+  const booking = `\n\nReserve your next service appointment here:\n${reservationLink(settings)}`;
+  return `Hello ${reminder.customerName}! 👋\n\nIt has been 2 days since we handed over your vehicle ${reminder.vehicleNo} at ${settings.companyName}. We want to make sure it is driving beautifully and performing to your complete satisfaction.${review}${booking}`;
 }
 
 export function handoverMessage(job: JobCard, settings: WorkshopSettings): string {

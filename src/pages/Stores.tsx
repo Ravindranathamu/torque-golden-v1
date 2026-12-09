@@ -32,8 +32,8 @@ import {
   partIssueQty,
   shortDate,
   timeAgo,
-  waLink,
 } from "../lib/utils";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import {
   Alert,
   EmptyState,
@@ -1492,15 +1492,20 @@ export function StoresPage() {
                   <div className="kv"><span>Open credit invoices</span><span>{unpaid.length}</span></div>
                   <div className="kv"><span>Outstanding credit</span><span>{money(supplier.outstandingCredit)}</span></div>
                   <div className="row wrap" style={{ marginTop: 12 }}>
-                    <a
+                    <button
+                      type="button"
                       className="btn btn-secondary btn-sm"
-                      href={waLink(supplier.phone, `Hello ${supplier.name}, this is ${state.settings.companyName}. We would like to place a parts order.`)}
-                      target="_blank"
-                      rel="noreferrer"
+                      onClick={() =>
+                        void sendOrOpenWhatsApp(
+                          supplier.phone,
+                          `Hello ${supplier.name}, this is ${state.settings.companyName}. We would like to place a parts order.`,
+                          state.settings,
+                        )
+                      }
                     >
                       <Phone />
                       WhatsApp
-                    </a>
+                    </button>
                     <button className="btn btn-soft btn-sm" onClick={() => openPurchase(supplier.id)}>
                       <ShoppingCart />
                       Record purchase

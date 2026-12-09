@@ -9,8 +9,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { hasDepartment, useApp } from "../state/AppStore";
-import { daysUntil, money, shortDate, waLink } from "../lib/utils";
+import { daysUntil, money, shortDate } from "../lib/utils";
 import { creditReminderMessage, creditSettledMessage } from "../lib/messages";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import { EmptyState, Field, Modal, StatCard, StatusBadge, Tabs } from "./ui";
 import { useToast } from "./Toast";
 import type { CustomerCredit, JobCard } from "../types";
@@ -156,21 +157,18 @@ export function CreditLedger({ defaultFilter = "open" }: { defaultFilter?: Credi
     );
   }
 
-  function sendReminder(credit: CustomerCredit) {
+  async function sendReminder(credit: CustomerCredit) {
     const remaining = Math.max(0, credit.total - credit.paid);
-    window.open(
-      waLink(
-        credit.phone,
-        creditReminderMessage(
-          credit.customerName,
-          credit.vehicleNo,
-          remaining,
-          credit.dueDate,
-          state.settings,
-        ),
+    await sendOrOpenWhatsApp(
+      credit.phone,
+      creditReminderMessage(
+        credit.customerName,
+        credit.vehicleNo,
+        remaining,
+        credit.dueDate,
+        state.settings,
       ),
-      "_blank",
-      "noopener,noreferrer",
+      state.settings,
     );
   }
 
@@ -419,7 +417,7 @@ export function CreditLedger({ defaultFilter = "open" }: { defaultFilter?: Credi
                               <button
                                 className="btn btn-ghost btn-sm"
                                 title="Send WhatsApp reminder"
-                                onClick={() => sendReminder(credit)}
+                                onClick={() => void sendReminder(credit)}
                               >
                                 <MessageCircle />
                                 Remind
@@ -430,18 +428,15 @@ export function CreditLedger({ defaultFilter = "open" }: { defaultFilter?: Credi
                             <button
                               className="btn btn-ghost btn-sm"
                               onClick={() =>
-                                window.open(
-                                  waLink(
-                                    credit.phone,
-                                    creditSettledMessage(
-                                      credit.customerName,
-                                      credit.vehicleNo,
-                                      0,
-                                      state.settings,
-                                    ),
+                                void sendOrOpenWhatsApp(
+                                  credit.phone,
+                                  creditSettledMessage(
+                                    credit.customerName,
+                                    credit.vehicleNo,
+                                    0,
+                                    state.settings,
                                   ),
-                                  "_blank",
-                                  "noopener,noreferrer",
+                                  state.settings,
                                 )
                               }
                             >
@@ -488,18 +483,15 @@ export function CreditLedger({ defaultFilter = "open" }: { defaultFilter?: Credi
               <button
                 className="btn btn-primary"
                 onClick={() =>
-                  window.open(
-                    waLink(
-                      result.credit.phone,
-                      creditSettledMessage(
-                        result.credit.customerName,
-                        result.credit.vehicleNo,
-                        result.remaining,
-                        state.settings,
-                      ),
+                  void sendOrOpenWhatsApp(
+                    result.credit.phone,
+                    creditSettledMessage(
+                      result.credit.customerName,
+                      result.credit.vehicleNo,
+                      result.remaining,
+                      state.settings,
                     ),
-                    "_blank",
-                    "noopener,noreferrer",
+                    state.settings,
                   )
                 }
               >

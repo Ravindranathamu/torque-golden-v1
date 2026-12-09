@@ -18,7 +18,7 @@ import {
   appointmentConfirmedMessage,
   appointmentRescheduledMessage,
 } from "../lib/messages";
-import { autoWhatsAppEnabled, sendWhatsApp } from "../lib/whatsapp";
+import { autoWhatsAppEnabled, sendOrOpenWhatsApp, sendWhatsApp } from "../lib/whatsapp";
 import { normalizePhone, waLink } from "../lib/utils";
 import {
   Alert,
@@ -130,18 +130,27 @@ export function AppointmentsPage() {
     window.setTimeout(() => setCopied(false), 1800);
   }
 
-  function sendLink() {
+  async function sendLink() {
     const normalized = normalizePhone(phone);
     if (!/^947\d{8}$/.test(normalized)) {
       setLinkError("Enter a valid Sri Lankan WhatsApp number, e.g. 77 123 4567.");
       return;
     }
     const message = `Hello from ${state.settings.companyName}. Please use this secure link to reserve a service appointment: ${bookingUrl}`;
-    window.open(whatsAppLink(`+${normalized}`, message), "_blank", "noopener,noreferrer");
+    const result = await sendOrOpenWhatsApp(`+${normalized}`, message, state.settings);
+    if (!result.ok) {
+      setLinkError(result.message ?? "Could not send reservation link.");
+      return;
+    }
     setLinkOpen(false);
     setPhone("");
     setLinkError("");
-    push("Reservation link prepared in WhatsApp.");
+    push(
+      autoWhatsAppEnabled(state.settings)
+        ? "Reservation link sent through workshop WhatsApp."
+        : "Reservation link prepared in WhatsApp.",
+      "info",
+    );
   }
 
   function openManual() {
@@ -507,9 +516,9 @@ export function AppointmentsPage() {
             <button className="btn btn-secondary" onClick={() => setLinkOpen(false)}>
               Cancel
             </button>
-            <button className="btn btn-primary" onClick={sendLink}>
+            <button className="btn btn-primary" onClick={() => void sendLink()}>
               <Send size={13} />
-              Open WhatsApp
+              Send WhatsApp
             </button>
           </>
         }

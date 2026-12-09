@@ -18,7 +18,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { useApp } from "../state/AppStore";
-import { daysBetween, driverCommissionFor, jobTotals, money, shortDate, taskWorkerNames, waLink } from "../lib/utils";
+import { daysBetween, driverCommissionFor, jobTotals, money, shortDate, taskWorkerNames } from "../lib/utils";
+import { sendOrOpenWhatsApp } from "../lib/whatsapp";
 import { EmptyState, PageHeader, StatCard, StatusBadge } from "../components/ui";
 import type { JobCard } from "../types";
 
@@ -281,18 +282,20 @@ export function HistoryPage() {
                   )}
                 </div>
                 <div className="row wrap" style={{ marginTop: 10 }}>
-                  <a
+                  <button
+                    type="button"
                     className="btn btn-ghost btn-sm"
-                    href={waLink(
-                      group.phone,
-                      `Hello ${group.customerName}, this is ${state.settings.companyName}. We are reviewing the service history for ${group.vehicleNo}. How can we help?`,
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
+                    onClick={() =>
+                      void sendOrOpenWhatsApp(
+                        group.phone,
+                        `Hello ${group.customerName}, this is ${state.settings.companyName}. We are reviewing the service history for ${group.vehicleNo}. How can we help?`,
+                        state.settings,
+                      )
+                    }
                   >
                     <MessageCircle />
                     WhatsApp customer
-                  </a>
+                  </button>
                   <div className="tiny muted" style={{ alignSelf: "center" }}>
                     Use the parts and supplier details below for any warranty claim.
                   </div>

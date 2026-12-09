@@ -27,8 +27,8 @@ import { useApp } from "../state/AppStore";
 import { featureEnabled } from "../lib/features";
 import { acceptanceMessage, handoverMessage } from "../lib/messages";
 import { compressPhoto } from "../lib/branding";
-import { autoWhatsAppEnabled } from "../lib/whatsapp";
-import { jobTotals, money, shortDate, timeAgo, waLink, checkInUrl as buildCheckInUrl } from "../lib/utils";
+import { autoWhatsAppEnabled, sendOrOpenWhatsApp } from "../lib/whatsapp";
+import { jobTotals, money, shortDate, timeAgo, checkInUrl as buildCheckInUrl } from "../lib/utils";
 import {
   Alert,
   CopyButton,
@@ -639,15 +639,16 @@ export function GatePage() {
                         <span>{job.mileage.toLocaleString()} km</span>
                       </div>
                       <div className="row wrap">
-                        <a
+                        <button
+                          type="button"
                           className="btn btn-ghost btn-sm"
-                          href={waLink(job.phone, handoverMessage(job, state.settings))}
-                          target="_blank"
-                          rel="noreferrer"
+                          onClick={() =>
+                            void sendOrOpenWhatsApp(job.phone, handoverMessage(job, state.settings), state.settings)
+                          }
                         >
                           <MessageCircle />
                           Message customer
-                        </a>
+                        </button>
                         <button className="btn btn-primary" onClick={() => setDispatchTarget(job)}>
                           <KeyRound />
                           Hand over & open gate
@@ -1055,15 +1056,20 @@ export function GatePage() {
             </div>
             <div className="row wrap" style={{ marginTop: 16, justifyContent: "center" }}>
               {!autoWhatsAppEnabled(state.settings) && (
-                <a
+                <button
+                  type="button"
                   className="btn btn-primary"
-                  href={waLink(acceptedJob.phone, acceptanceMessage(acceptedJob, state.settings))}
-                  target="_blank"
-                  rel="noreferrer"
+                  onClick={() =>
+                    void sendOrOpenWhatsApp(
+                      acceptedJob.phone,
+                      acceptanceMessage(acceptedJob, state.settings),
+                      state.settings,
+                    )
+                  }
                 >
                   <MessageCircle />
                   Send WhatsApp receiving note
-                </a>
+                </button>
               )}
               {autoWhatsAppEnabled(state.settings) && (
                 <span className="badge badge-green">
@@ -1213,16 +1219,21 @@ export function GatePage() {
               follow-up, it has been queued with a two-day buffer.
             </p>
             {!autoWhatsAppEnabled(state.settings) ? (
-              <a
+              <button
+                type="button"
                 className="btn btn-primary"
                 style={{ marginTop: 16 }}
-                href={waLink(handoverJob.phone, handoverMessage(handoverJob, state.settings))}
-                target="_blank"
-                rel="noreferrer"
+                onClick={() =>
+                  void sendOrOpenWhatsApp(
+                    handoverJob.phone,
+                    handoverMessage(handoverJob, state.settings),
+                    state.settings,
+                  )
+                }
               >
                 <MessageCircle />
                 Send WhatsApp handover message
-              </a>
+              </button>
             ) : (
               <div className="badge badge-green" style={{ marginTop: 16 }}>
                 <MessageCircle size={12} /> Handover message queued automatically
