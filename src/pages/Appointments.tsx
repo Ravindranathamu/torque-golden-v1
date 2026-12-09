@@ -135,7 +135,7 @@ export function AppointmentsPage() {
       setLinkError("Enter a valid Sri Lankan WhatsApp number, e.g. 77 123 4567.");
       return;
     }
-    const message = `Hello from ${state.settings.companyName}. Please use this secure link to reserve a service appointment: ${bookingUrl}`;
+    const message = `Hello from ${state.settings.companyName} 👋\n\nPlease use this secure link to reserve a service appointment 📅\n${bookingUrl}`;
     const result = await sendOrOpenWhatsApp(`+${normalized}`, message, state.settings);
     if (!result.ok) {
       setLinkError(result.message ?? "Could not send reservation link.");

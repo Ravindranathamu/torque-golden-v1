@@ -779,7 +779,7 @@ export function WorkshopPage() {
                         }
                         void sendOrOpenWhatsApp(
                           entry.phone,
-                          `Hello ${entry.customerName}, your appointment at ${state.settings.companyName} is confirmed for ${new Date(entry.scheduledAt).toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}. Vehicle: ${entry.vehicleNo}.`,
+                          `Hello ${entry.customerName} ✅\n\nYour appointment at ${state.settings.companyName} is confirmed for ${new Date(entry.scheduledAt).toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} 📅\n\n🚗 Vehicle: ${entry.vehicleNo}.`,
                           state.settings,
                         );
                         push(`${entry.vehicleNo} confirmed. WhatsApp note opened.`);

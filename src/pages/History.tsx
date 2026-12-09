@@ -288,7 +288,7 @@ export function HistoryPage() {
                     onClick={() =>
                       void sendOrOpenWhatsApp(
                         group.phone,
-                        `Hello ${group.customerName}, this is ${state.settings.companyName}. We are reviewing the service history for ${group.vehicleNo}. How can we help?`,
+                        `Hello ${group.customerName} 👋\n\nThis is ${state.settings.companyName}. We are reviewing the service history for ${group.vehicleNo} 🚗\n\nHow can we help?`,
                         state.settings,
                       )
                     }

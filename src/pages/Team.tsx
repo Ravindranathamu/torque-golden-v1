@@ -595,7 +595,7 @@ export function TeamPage() {
   async function sendPayslip(worker: WorkerProfile) {
     const row = payroll.find((entry) => entry.workerId === worker.id);
     if (!row) return;
-    const message = `Hello ${worker.fullName}, your salary statement from ${state.settings.companyName} for ${new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" })}:\n\nAttendance: ${row.presentDays + row.paidOffDays}/${row.workingDays} payable days\nBasic: ${money(row.basic)}\nCommission: ${money(row.commission)}\nNet pay: ${money(row.net)}\n\nThe signed A4 and thermal payslips are available in Accounts → Payroll. Thank you for your hard work.`;
+    const message = `Hello ${worker.fullName} 👋\n\nYour salary statement from ${state.settings.companyName} for ${new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" })} 💰\n\n📅 Attendance: ${row.presentDays + row.paidOffDays}/${row.workingDays} payable days\n💵 Basic: ${money(row.basic)}\n🤝 Commission: ${money(row.commission)}\n✅ Net pay: ${money(row.net)}\n\n📄 Signed A4 and thermal payslips are available in Accounts → Payroll. Thank you for your hard work!`;
     await sendOrOpenWhatsApp(worker.phone, message, state.settings);
   }
 
@@ -977,7 +977,7 @@ export function TeamPage() {
                           onClick={() =>
                             void sendOrOpenWhatsApp(
                               worker.phone,
-                              `Hello ${worker.fullName}, this is ${state.settings.companyName}.`,
+                              `Hello ${worker.fullName} 👋 This is ${state.settings.companyName}.`,
                               state.settings,
                             )
                           }

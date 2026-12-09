@@ -380,7 +380,7 @@ export function MarketingPage() {
                           onClick={() =>
                             void sendOrOpenWhatsApp(
                               reminder.phone,
-                              `Hello ${reminder.customerName}, this is ${state.settings.companyName}. We are checking in about ${reminder.vehicleNo}.`,
+                              `Hello ${reminder.customerName} 👋\n\nThis is ${state.settings.companyName}. We are checking in about ${reminder.vehicleNo} 🚗\n\nIs there anything we can help with?`,
                               state.settings,
                             )
                           }

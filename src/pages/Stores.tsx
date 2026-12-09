@@ -1498,7 +1498,7 @@ export function StoresPage() {
                       onClick={() =>
                         void sendOrOpenWhatsApp(
                           supplier.phone,
-                          `Hello ${supplier.name}, this is ${state.settings.companyName}. We would like to place a parts order.`,
+                          `Hello ${supplier.name} 👋\n\nThis is ${state.settings.companyName}. We would like to place a parts order 📦\n\nPlease confirm availability, price and delivery. Thank you!`,
                           state.settings,
                         )
                       }

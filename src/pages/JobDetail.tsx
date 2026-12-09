@@ -1126,8 +1126,8 @@ export function JobDetailPage() {
     }
     const message =
       mode === "Swap"
-        ? `${state.settings.companyName}: ${part?.itemName ?? "The customer-brought part"} has been handed back to you. Please bring the replacement part for ${activeJob.vehicleNo} (${activeJob.make} ${activeJob.model}). Thank you.`
-        : `${state.settings.companyName}: ${part?.itemName ?? "Your customer-brought part"} has been handed back to you. Please collect it when you visit for ${activeJob.vehicleNo} (${activeJob.make} ${activeJob.model}). Thank you.`;
+        ? `📦 ${state.settings.companyName}: ${part?.itemName ?? "The customer-brought part"} has been handed back to you. Please bring the replacement part for ${activeJob.vehicleNo} (${activeJob.make} ${activeJob.model}). Thank you!`
+        : `📦 ${state.settings.companyName}: ${part?.itemName ?? "Your customer-brought part"} has been handed back to you. Please collect it when you visit for ${activeJob.vehicleNo} (${activeJob.make} ${activeJob.model}). Thank you!`;
     const sent = await sendOrOpenWhatsApp(activeJob.phone, message, state.settings);
     push(
       sent.ok

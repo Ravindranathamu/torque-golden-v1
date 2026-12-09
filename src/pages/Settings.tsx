@@ -2579,7 +2579,7 @@ export function SettingsPage() {
                   onClick={() =>
                     void sendOrOpenWhatsApp(
                       currentUser?.phone ?? settings.phone,
-                      `Hello from ${settings.companyName}! This is a setup test message from Torque ERP.`,
+                      `Hello from ${settings.companyName}! 👋\n\n✅ This is a setup test message from Torque ERP.`,
                       settings,
                     )
                   }
