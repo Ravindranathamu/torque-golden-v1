@@ -1381,8 +1381,9 @@ Pair the company phone:
    **WhatsApp → Linked devices → Link a device**.
 5. Wait for the session to report `WORKING`.
 
-The app's **Open pairing QR** tab cannot send `X-Api-Key`, so pair from the WAHA
-dashboard and then click **Mark connected** in the app.
+The app's **Open pairing QR** button fetches `/api/<session>/auth/qr` with the
+saved `X-Api-Key`, opens the returned PNG, and requires correct WAHA CORS.
+You can also pair from the WAHA dashboard and then click **Mark connected**.
 
 Configure the app:
 

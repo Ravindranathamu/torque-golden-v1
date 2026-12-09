@@ -541,6 +541,42 @@ export function SettingsPage() {
     }
   }
 
+  async function openPairingQr() {
+    const base = (settings.whatsappGatewayUrl ?? "").trim().replace(/\/+$/, "");
+    if (!base) return;
+    const session = encodeURIComponent(settings.whatsappSession?.trim() || "default");
+    const headers: Record<string, string> = {};
+    const apiKey = settings.whatsappApiKey?.trim();
+    if (apiKey) headers["X-Api-Key"] = apiKey;
+
+    try {
+      const response = await fetch(`${base}/api/${session}/auth/qr`, { headers });
+      if (!response.ok) {
+        push(
+          response.status === 401
+            ? "WAHA rejected the API key. Check Settings → Integrations."
+            : `WAHA returned ${response.status}.`,
+          "error",
+        );
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      updateSettings({ whatsappLastQrAt: new Date().toISOString() });
+    } catch {
+      push("Could not fetch the WAHA pairing QR. Check gateway URL, CORS and API key.", "error");
+    }
+  }
+
   function runConfirmedAction() {
     if (!localDemoControlsAllowed) {
       push("Reset controls are disabled on demo and licensed installations.", "error");
@@ -2476,18 +2512,7 @@ export function SettingsPage() {
                   <button
                     className="btn btn-secondary btn-sm"
                     disabled={!settings.whatsappGatewayUrl?.trim()}
-                    onClick={() => {
-                      const base = (settings.whatsappGatewayUrl ?? "").replace(/\/$/, "");
-                      const session = encodeURIComponent(
-                        settings.whatsappSession?.trim() || "default",
-                      );
-                      window.open(
-                        `${base}/api/${session}/auth/qr`,
-                        "_blank",
-                        "noopener,noreferrer",
-                      );
-                      updateSettings({ whatsappLastQrAt: new Date().toISOString() });
-                    }}
+                    onClick={() => void openPairingQr()}
                   >
                     <QrCode size={13} />
                     Open pairing QR
