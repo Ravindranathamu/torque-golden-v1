@@ -301,7 +301,7 @@ export function AccountingPage() {
     if (!purchase) return;
     const supplier = state.suppliers.find((entry) => entry.id === purchase.supplierId);
     if (!supplier) return;
-    const message = `Hello ${supplier.name}, this is ${state.settings.companyName}. This is a payment confirmation reminder for invoice ${purchase.invoiceNo} of ${money(purchase.amount)}, due ${purchase.dueDate ? shortDate(purchase.dueDate) : "on agreed terms"}. Please confirm the settlement details. Thank you.`;
+    const message = `Hello ${supplier.name} 👋\n\nThis is ${state.settings.companyName}. Friendly payment confirmation reminder for invoice ${purchase.invoiceNo} 🧾\n\n💰 Amount: ${money(purchase.amount)}\n📅 Due: ${purchase.dueDate ? shortDate(purchase.dueDate) : "on agreed terms"}\n\nPlease confirm settlement details. Thank you!`;
     await sendOrOpenWhatsApp(supplier.phone, message, state.settings);
   }
 
