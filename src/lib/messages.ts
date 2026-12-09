@@ -51,11 +51,12 @@ export function marketingMessage(
   reminder: MarketingReminder,
   settings: WorkshopSettings,
 ): string {
+  const booking = `\n\nReserve your next service appointment here:\n${reservationLink(settings)}`;
   if (reminder.triggerType === "Periodic Cycle") {
     const cycle = reminder.avgCycleDays ?? 90;
-    return `Hello ${reminder.customerName}! 🚗\n\nWe noticed it has been about ${cycle} days since your last periodic service for ${reminder.vehicleNo} at ${settings.companyName}.\n\nBased on your vehicle's regular driving cycle, your next maintenance is approaching on ${shortDate(reminder.targetDate)}.\n\nScan our entrance QR code or reply to this message to reserve an early slot. See you soon! ✨`;
+    return `Hello ${reminder.customerName}! 🚗\n\nWe noticed it has been about ${cycle} days since your last periodic service for ${reminder.vehicleNo} at ${settings.companyName}.\n\nBased on your vehicle's regular driving cycle, your next maintenance is approaching on ${shortDate(reminder.targetDate)}.\n\nReserve an early slot. See you soon! ✨${booking}`;
   }
-  return `Hello ${reminder.customerName}! 🚗\n\nTwo days ago our team repaired your vehicle ${reminder.vehicleNo} at ${settings.companyName}. We hope it is driving perfectly.\n\nOur system noticed your odometer is approaching a major service interval — your vehicle is close to its ${reminder.targetMileage?.toLocaleString()} km periodic service.\n\nWe welcome you back to book an early slot and keep your engine healthy and your parts warranty secure. See you soon!`;
+  return `Hello ${reminder.customerName}! 🚗\n\nTwo days ago our team repaired your vehicle ${reminder.vehicleNo} at ${settings.companyName}. We hope it is driving perfectly.\n\nOur system noticed your odometer is approaching a major service interval — your vehicle is close to its ${reminder.targetMileage?.toLocaleString()} km periodic service.\n\nWe welcome you back to book an early slot and keep your engine healthy and your parts warranty secure. See you soon!${booking}`;
 }
 
 export function afterServiceFollowUpMessage(
