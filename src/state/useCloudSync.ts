@@ -6,7 +6,8 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { AppState, CheckIn } from "../types";
+import type { Appointment, AppState, CheckIn } from "../types";
+import { appointmentReceivedMessage } from "../lib/messages";
 import {
   applyCloudRow,
   checkInNotification,
@@ -25,6 +26,7 @@ import {
   type CloudContext,
 } from "../lib/cloudStore";
 import { supabase } from "../lib/supabase";
+import { queueWhatsApp } from "../lib/whatsapp";
 
 export type CloudStatus =
   | "disabled"
@@ -183,6 +185,27 @@ export function useCloudSync(
             baselineRef.current.set(recordKey(change.row), change.row);
           }
           if (pending || change.deleted) return;
+
+          // Anonymous reservations created through public_submit_booking are
+          // picked up by the connected workshop, which owns WAHA credentials.
+          if (change.collection === "appointments" && change.row) {
+            const appointment = change.row.payload as Appointment;
+            if (appointment.source === "Booking link" && appointment.status === "Pending") {
+              queueWhatsApp(
+                appointment.phone,
+                appointmentReceivedMessage(
+                  appointment.customerName,
+                  appointment.vehicleNo,
+                  appointment.scheduledAt,
+                  appointment.repairType,
+                  stateRef.current.settings,
+                  appointment.reference,
+                ),
+                stateRef.current.settings,
+              );
+            }
+          }
+
           if (change.row?.updated_by === context.session.user.id) return;
           if (!change.row) return;
           setStateRef.current((previous) => {

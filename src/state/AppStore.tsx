@@ -91,6 +91,7 @@ import {
   afterServiceFollowUpMessage,
   appointmentCancelledMessage,
   appointmentConfirmedMessage,
+  appointmentReceivedMessage,
   appointmentRescheduledMessage,
   handoverMessage,
   marketingMessage,
@@ -100,6 +101,7 @@ import { queueWhatsApp } from "../lib/whatsapp";
 import {
   getInstallationId,
   getMachineId,
+  setInstallationId,
   verifyOfflineToken,
   validateLicenceKey,
 } from "../lib/licence";
@@ -107,6 +109,7 @@ import { defaultFeatureFlags, featureFlagsFor } from "../lib/features";
 import { mergeNotificationPreferences } from "../lib/notifications";
 import { licenceServerConfigured, pollRemoteLicence } from "../lib/licenceSync";
 import { publicDemoAccessEnabled } from "../lib/demoAccess";
+import { supabase } from "../lib/supabase";
 import {
   useCloudSync,
   type CloudActionResult,
@@ -391,7 +394,7 @@ interface AppStoreValue {
     source?: AttendanceRecord["source"];
   }) => ActionResult;
   markManyPresent: (workerIds: string[], date: string, sectionId?: string) => void;
-  submitAppointmentBooking: (input: AppointmentBookingInput) => ActionResult;
+  submitAppointmentBooking: (input: AppointmentBookingInput) => Promise<ActionResult>;
   createStaffAppointment: (input: {
     customerName: string;
     phone: string;
@@ -3890,7 +3893,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [state.users, state.currentUserId],
   );
 
-  const submitAppointmentBooking = useCallback(
+  const submitLocalAppointmentBooking = useCallback(
     (input: AppointmentBookingInput): ActionResult => {
       const expected = (state.settings.bookingToken ?? "").trim();
       if (!expected || input.token.trim() !== expected) {
@@ -3953,9 +3956,69 @@ export function AppProvider({ children }: { children: ReactNode }) {
           "/appointments",
         ).map((entry) => ({ ...entry, vehicleNo, eventType: "appointment" as const })),
       }));
+
+      queueWhatsApp(
+        appointment.phone,
+        appointmentReceivedMessage(
+          appointment.customerName,
+          appointment.vehicleNo,
+          appointment.scheduledAt,
+          appointment.repairType,
+          state.settings,
+          appointment.reference,
+        ),
+        state.settings,
+      );
+
       return { ok: true, reference };
     },
-    [state.appointments, state.settings.bookingToken],
+    [state.appointments, state.settings],
+  );
+
+  const submitAppointmentBooking = useCallback(
+    async (input: AppointmentBookingInput): Promise<ActionResult> => {
+      if (!supabase) return submitLocalAppointmentBooking(input);
+
+      const name = input.customerName.trim();
+      const phone = normalizePhone(input.phone);
+      const vehicleNo = input.vehicleNo.trim().toUpperCase();
+      const model = input.vehicleModel.trim();
+      const repairType = input.repairType.trim();
+      const scheduled = new Date(input.scheduledAt);
+      if (!name) return { ok: false, message: "Enter your name." };
+      if (!/^947\d{8}$/.test(phone)) {
+        return { ok: false, message: "Enter a valid Sri Lankan mobile number." };
+      }
+      if (!vehicleNo) return { ok: false, message: "Enter the vehicle number." };
+      if (!model) return { ok: false, message: "Enter the vehicle make and model." };
+      if (!repairType) return { ok: false, message: "Choose a repair type." };
+      if (Number.isNaN(scheduled.getTime())) {
+        return { ok: false, message: "Choose the appointment date and time." };
+      }
+      if (scheduled.getTime() < Date.now() - 60 * 60 * 1000) {
+        return { ok: false, message: "Choose a date and time in the future." };
+      }
+
+      const { data, error } = await supabase.rpc("public_submit_booking", {
+        p_token: input.token.trim(),
+        p_payload: {
+          customer_name: name,
+          phone,
+          vehicle_no: vehicleNo,
+          vehicle_model: model,
+          repair_type: repairType,
+          scheduled_at: scheduled.toISOString(),
+          notes: input.notes?.trim() || undefined,
+        },
+      });
+      if (error) return { ok: false, message: error.message };
+      const result = (data ?? {}) as { ok?: boolean; message?: string; reference?: string };
+      if (!result.ok) {
+        return { ok: false, message: result.message ?? "Could not send booking request." };
+      }
+      return { ok: true, reference: result.reference };
+    },
+    [submitLocalAppointmentBooking],
   );
 
   const createStaffAppointment = useCallback(
@@ -4005,12 +4068,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev,
         appointments: [appointment, ...prev.appointments],
       }));
+      queueWhatsApp(
+        appointment.phone,
+        appointmentConfirmedMessage(
+          appointment.customerName,
+          appointment.vehicleNo,
+          appointment.scheduledAt,
+          state.settings,
+        ),
+        state.settings,
+      );
       return { ok: true, reference };
     },
     [
       state.appointments,
       state.currentUserId,
-      state.settings.bookingToken,
+      state.settings,
       state.users,
     ],
   );
@@ -4417,6 +4490,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return { ok: false, message: result.message };
     }
     if (!result.ok) return { ok: false, message: result.message };
+    if (result.installationId) setInstallationId(result.installationId);
     const now = new Date().toISOString();
     setState((prev) => {
       const becameActive =
@@ -4425,6 +4499,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev,
         settings: {
           ...prev.settings,
+          installationId: result.installationId ?? prev.settings.installationId,
           licenseStatus: result.status ?? prev.settings.licenseStatus,
           licensePlan: result.plan ?? prev.settings.licensePlan,
           licenseExpiresAt: result.expiresAt ?? prev.settings.licenseExpiresAt,
@@ -7651,11 +7726,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!licenceServerConfigured()) return;
     const run = () => {
+      if (document.hidden) return;
       void syncLicenceRef.current();
     };
     run();
-    const timer = window.setInterval(run, 6 * 60 * 60 * 1000);
-    return () => window.clearInterval(timer);
+    // Activating in the portal must unlock Torque ERP without pasting a key.
+    // Poll once a minute, and immediately when the tab becomes visible or the
+    // network comes back.
+    const timer = window.setInterval(run, 60 * 1000);
+    const onVisible = () => {
+      if (!document.hidden) run();
+    };
+    window.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", run);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", run);
+    };
   }, []);
 
   const value = useMemo<AppStoreValue>(

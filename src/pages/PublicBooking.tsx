@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   CalendarClock,
@@ -10,6 +10,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useApp } from "../state/AppStore";
+import { cloudConfigured, supabase } from "../lib/supabase";
 import { normalizePhone } from "../lib/utils";
 import { Alert, Field } from "../components/ui";
 import { DeveloperCredit } from "../components/DeveloperCredit";
@@ -38,6 +39,16 @@ function defaultSlot(): string {
   return toLocalInput(date);
 }
 
+interface PublicBookingWorkshop {
+  slug?: string;
+  company_name?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  logo?: string | null;
+  brand_color?: string | null;
+  accent_color?: string | null;
+}
+
 export function PublicBookingPage() {
   const { state, submitAppointmentBooking } = useApp();
   const { token: pathToken } = useParams();
@@ -47,6 +58,7 @@ export function PublicBookingPage() {
     [pathToken, search],
   );
   const settings = state.settings;
+  const cloudMode = cloudConfigured && Boolean(supabase);
   const [form, setForm] = useState({
     customerName: "",
     phone: "",
@@ -57,16 +69,83 @@ export function PublicBookingPage() {
     notes: "",
   });
   const [error, setError] = useState("");
+  const [remoteBooking, setRemoteBooking] = useState<PublicBookingWorkshop | null>(null);
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remoteChecked, setRemoteChecked] = useState(false);
   const [submitted, setSubmitted] = useState<{
     reference: string;
     scheduledAt: string;
     vehicleNo: string;
   } | null>(null);
 
-  const validToken =
-    Boolean(token) && Boolean(settings.bookingToken) && token === settings.bookingToken;
+  useEffect(() => {
+    if (!cloudMode || !supabase) return;
+    let active = true;
+    setRemoteLoading(true);
+    setRemoteChecked(false);
+    void supabase
+      .rpc("public_booking_workshop", { p_token: token })
+      .then(({ data, error: rpcError }) => {
+        if (!active) return;
+        setRemoteBooking(!rpcError && data ? (data as PublicBookingWorkshop) : null);
+        setRemoteLoading(false);
+        setRemoteChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [cloudMode, token]);
 
-  if (!settings.configured) {
+  const validToken = cloudMode
+    ? Boolean(remoteBooking)
+    : Boolean(token) && Boolean(settings.bookingToken) && token === settings.bookingToken;
+
+  const bookingSettings = remoteBooking
+    ? {
+        ...settings,
+        companyName: remoteBooking.company_name?.trim() || settings.companyName,
+        address: remoteBooking.address?.trim() || settings.address,
+        phone: remoteBooking.phone?.trim() || settings.phone,
+        logo: remoteBooking.logo ?? settings.logo,
+      }
+    : settings;
+
+  if (cloudMode && remoteLoading && !remoteBooking) {
+    return (
+      <div className="public-shell">
+        <div className="public-card">
+          <div className="public-head">
+            <div className="brand-mark">…</div>
+            <div>
+              <h1>Checking reservation link</h1>
+              <p>Please wait while we verify this workshop.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (cloudMode ? !remoteBooking : !settings.configured) {
+    if (cloudMode && remoteChecked) {
+      return (
+        <div className="public-shell">
+          <div className="public-card">
+            <div className="public-head">
+              <div className="brand-mark">?</div>
+              <div>
+                <h1>Booking link not recognised</h1>
+                <p>This link may have expired or belongs to another workshop.</p>
+              </div>
+            </div>
+            <div className="public-body">
+              <p className="small muted">Please contact the workshop for a fresh reservation link.</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="public-shell">
         <div className="public-card">
@@ -100,13 +179,13 @@ export function PublicBookingPage() {
           </div>
           <div className="public-body">
             <Alert tone="warn" title="Ask for a fresh link">
-              Contact {settings.companyName} on {settings.phone || "the workshop number"} and
+              Contact {bookingSettings.companyName} on {bookingSettings.phone || "the workshop number"} and
               we will send a new reservation link.
             </Alert>
             <a
               className="btn btn-secondary"
               style={{ marginTop: 18 }}
-              href={`tel:${settings.phone.replace(/\s+/g, "")}`}
+              href={`tel:${bookingSettings.phone.replace(/\s+/g, "")}`}
             >
               <Phone size={14} />
               Call the workshop
@@ -117,7 +196,7 @@ export function PublicBookingPage() {
     );
   }
 
-  function submit() {
+  async function submit() {
     setError("");
     if (!form.customerName.trim()) return setError("Enter your name.");
     const phone = normalizePhone(form.phone);
@@ -127,7 +206,7 @@ export function PublicBookingPage() {
     if (!form.vehicleNo.trim()) return setError("Enter the vehicle number.");
     if (!form.vehicleModel.trim()) return setError("Enter the vehicle make and model.");
     if (!form.scheduledAt) return setError("Choose the date and time.");
-    const result = submitAppointmentBooking({
+    const result = await submitAppointmentBooking({
       token,
       customerName: form.customerName,
       phone,
@@ -159,19 +238,19 @@ export function PublicBookingPage() {
       <div className="public-card">
         <div className="public-head">
           <div className="brand-mark" style={{ overflow: "hidden" }}>
-            {settings.logo ? (
+            {bookingSettings.logo ? (
               <img
-                src={settings.logo}
-                alt={settings.companyName}
+                src={bookingSettings.logo}
+                alt={bookingSettings.companyName}
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
             ) : (
-              settings.companyName.slice(0, 2).toUpperCase()
+              bookingSettings.companyName.slice(0, 2).toUpperCase()
             )}
           </div>
           <div style={{ flex: 1 }}>
-            <h1>{settings.companyName}</h1>
-            <p>{settings.address || "Service reservations"}</p>
+            <h1>{bookingSettings.companyName}</h1>
+            <p>{bookingSettings.address || "Service reservations"}</p>
           </div>
           <span
             className="badge"
@@ -252,7 +331,7 @@ export function PublicBookingPage() {
                   </button>
                   <a
                     className="btn btn-ghost"
-                    href={`https://wa.me/${normalizePhone(settings.phone)}`}
+                    href={`https://wa.me/${normalizePhone(bookingSettings.phone)}`}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -368,7 +447,7 @@ export function PublicBookingPage() {
               <button
                 className="btn btn-primary"
                 style={{ marginTop: 18, width: "100%" }}
-                onClick={submit}
+                onClick={() => void submit()}
               >
                 <Wrench />
                 Send reservation request

@@ -17,6 +17,7 @@ import {
   appointmentCancelledMessage,
   appointmentConfirmedMessage,
   appointmentRescheduledMessage,
+  reservationLink,
 } from "../lib/messages";
 import { autoWhatsAppEnabled, sendOrOpenWhatsApp, sendWhatsApp } from "../lib/whatsapp";
 import { normalizePhone, waLink } from "../lib/utils";
@@ -96,9 +97,7 @@ export function AppointmentsPage() {
     );
   });
 
-  const bookingUrl = `${window.location.origin}/book?token=${encodeURIComponent(
-    state.settings.bookingToken ?? "",
-  )}`;
+  const bookingUrl = reservationLink(state.settings);
   const tomorrow = tomorrowKey();
   const today = localDateKey();
 

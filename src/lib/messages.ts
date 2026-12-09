@@ -7,7 +7,7 @@ export function reservationLink(settings: WorkshopSettings): string {
 }
 
 export function acceptanceMessage(job: JobCard, settings: WorkshopSettings): string {
-  return `Hello ${job.customerName}! 👋\n\nWe have safely received your vehicle ${job.vehicleNo} at ${settings.companyName}.\n\nJob Card: ${job.id}\nRepair type: ${job.repairType}\n\nOur team is inspecting it now and we will keep you updated. Thank you for trusting us with your vehicle.`;
+  return `Hello ${job.customerName},\n\nThank you for choosing ${settings.companyName}. We have safely received your vehicle ${job.vehicleNo}.\n\nJob Card: ${job.id}\nRepair type: ${job.repairType}\n\nOur team is inspecting it now and we will keep you updated with every important progress note.`;
 }
 
 export function checkoutMessage(
@@ -18,10 +18,11 @@ export function checkoutMessage(
 ): string {
   const base =
     job.paymentMethod === "Credit"
-      ? `Thank you for choosing ${settings.companyName}! 🚗\n\nYour vehicle ${job.vehicleNo} has been repaired and released on credit terms.\n\nInvoice: ${job.id}\nInvoice amount: ${money(total)}\nPayment due: ${creditDue ? shortDate(creditDue) : "as agreed"}\n\nPlease find your invoice attached.`
-      : `Thank you for choosing ${settings.companyName}! 🚗✨\n\nYour vehicle ${job.vehicleNo} has been serviced and is ready for handover.\n\nInvoice: ${job.id}\nAmount paid: ${money(total)}\n\nPlease find your digital receipt attached.`;
-  const review = settings.googleReviewUrl
-    ? `\n\nWe would really appreciate a 5-star review on Google:\n${settings.googleReviewUrl}`
+      ? `Thank you for choosing ${settings.companyName}.\n\nYour vehicle ${job.vehicleNo} has been repaired and released on agreed credit terms.\n\nInvoice: ${job.id}\nInvoice amount: ${money(total)}\nPayment due: ${creditDue ? shortDate(creditDue) : "as agreed"}\n\nPlease find your invoice attached.`
+      : `Thank you for choosing ${settings.companyName}.\n\nYour vehicle ${job.vehicleNo} has been serviced and is ready for collection.\n\nInvoice: ${job.id}\nAmount paid: ${money(total)}\n\nPlease find your digital receipt attached.`;
+  const reviewUrl = settings.googleReviewUrl?.trim();
+  const review = reviewUrl
+    ? `\n\nIf you are satisfied with our service, we would appreciate a short Google review:\n${reviewUrl}`
     : "";
   return `${base}${review}`;
 }
@@ -71,11 +72,26 @@ export function afterServiceFollowUpMessage(
 }
 
 export function handoverMessage(job: JobCard, settings: WorkshopSettings): string {
-  return `Dear ${job.customerName},\n\nYour vehicle ${job.vehicleNo} has been handed over from ${settings.companyName}. Thank you for trusting us with your repair.\n\nDrive safely and see you at the next service!`;
+  const reviewUrl = settings.googleReviewUrl?.trim();
+  const review = reviewUrl
+    ? `\n\nIf you are satisfied with our service, we would appreciate a short Google review:\n${reviewUrl}`
+    : "";
+  return `Dear ${job.customerName},\n\nThank you for trusting ${settings.companyName} with your repair. We are pleased to inform you that your vehicle ${job.vehicleNo} has been returned and handed over safely.\n\nIf you have any questions or would like anything checked, please contact our workshop team.${review}\n\nWarm regards,\n${settings.companyName}`;
 }
 
 export function ownerIntakeMessage(job: JobCard, settings: WorkshopSettings): string {
   return `Owner alert · ${settings.companyName}\n\nNew intake: ${job.vehicleNo} (${job.make} ${job.model})\nCustomer: ${job.customerName}\nRepair type: ${job.repairType}\nIntake: ${job.intakeType}\nJob card: ${job.id}\n\nOpen the job card to review photos, tasks and the estimate.`;
+}
+
+export function appointmentReceivedMessage(
+  customerName: string,
+  vehicleNo: string,
+  scheduledAt: string,
+  repairType: string,
+  settings: WorkshopSettings,
+  reference?: string,
+): string {
+  return `Hello ${customerName},\n\nThank you for contacting ${settings.companyName}. We have received your reservation request.\n\n${reference ? `Reference: ${reference}\n` : ""}Vehicle: ${vehicleNo}\nRepair type: ${repairType}\nPreferred time: ${formatAppointment(scheduledAt)}\n\nOur workshop team will contact you to confirm availability and any next steps. Please reply here or call us if you need to change anything.`;
 }
 
 export function appointmentConfirmedMessage(
@@ -84,7 +100,7 @@ export function appointmentConfirmedMessage(
   scheduledAt: string,
   settings: WorkshopSettings,
 ): string {
-  return `Hello ${customerName}, your appointment at ${settings.companyName} is confirmed for ${formatAppointment(scheduledAt)}. Vehicle: ${vehicleNo}. Please call us if you need to change it.`;
+  return `Hello ${customerName},\n\nWe are pleased to confirm your appointment at ${settings.companyName} for ${formatAppointment(scheduledAt)}.\n\nVehicle: ${vehicleNo}\n\nPlease call us if you need to change it. We look forward to welcoming you.`;
 }
 
 export function appointmentRescheduledMessage(
@@ -93,7 +109,7 @@ export function appointmentRescheduledMessage(
   scheduledAt: string,
   settings: WorkshopSettings,
 ): string {
-  return `Hello ${customerName}, your appointment at ${settings.companyName} has been moved to ${formatAppointment(scheduledAt)}. Vehicle: ${vehicleNo}. Reply here if this is not convenient.`;
+  return `Hello ${customerName},\n\nYour appointment at ${settings.companyName} has been moved to ${formatAppointment(scheduledAt)}.\n\nVehicle: ${vehicleNo}\n\nPlease reply here if this is not convenient, and our team will help find another time.`;
 }
 
 export function appointmentCancelledMessage(
@@ -103,7 +119,7 @@ export function appointmentCancelledMessage(
   reason: string,
   settings: WorkshopSettings,
 ): string {
-  return `Hello ${customerName}, your appointment with ${settings.companyName} for ${vehicleNo} on ${formatAppointment(scheduledAt)} has been cancelled.${reason ? ` Reason: ${reason}.` : ""} Please contact us to book another slot.`;
+  return `Hello ${customerName},\n\nWe are writing to let you know that your appointment with ${settings.companyName} for ${vehicleNo} on ${formatAppointment(scheduledAt)} has been cancelled.${reason ? `\n\nReason: ${reason}.` : ""}\n\nPlease contact us or reply here to reserve another convenient slot.`;
 }
 
 function formatAppointment(iso: string): string {
