@@ -34,7 +34,7 @@ export function demoAccessExpired(nowMs = Date.now()): boolean {
 }
 const LICENCE_SECRET =
   (import.meta.env.VITE_LICENSE_SIGNING_KEY as string | undefined)?.trim() ||
-  "TORQUE-ERP-RAVSOFT-2026";
+  "";
 
 const MACHINE_KEY = "torque_erp_machine_id";
 const INSTALLATION_KEY = "torque_erp_installation_id";

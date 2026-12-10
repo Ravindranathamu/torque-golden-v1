@@ -7,6 +7,8 @@ const CLOCK_KEY = "torque_licence_monotonic_v1";
 
 export interface RemoteLicenceResult {
   ok: boolean;
+  /** Which installation ID matched, when it differs from the saved settings. */
+  installationId?: string;
   status?: LicenceStatus;
   plan?: LicencePlan | string;
   expiresAt?: string;
